@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { map } from 'rxjs/operators';
+import { Observable } from 'rxjs';
+import { map, tap } from 'rxjs/operators';
 
 import { Post } from './post.model';
 
@@ -36,6 +37,26 @@ export class PostsService {
       .post<{ message: string; postId: string }>(POSTS_API_URL, { title, content })
       .subscribe((res) =>
         this.postsState.update((posts) => [...posts, { id: res.postId, title, content }]),
+      );
+  }
+
+  /**
+   * Saves an edited post. Returns an Observable so the caller can react to
+   * success (close the editor) or failure (keep it open and show an error).
+   */
+  updatePost(postId: string, title: string, content: string): Observable<void> {
+    return this.http
+      .put<{ message: string }>(`${POSTS_API_URL}/${encodeURIComponent(postId)}`, {
+        title,
+        content,
+      })
+      .pipe(
+        tap(() =>
+          this.postsState.update((posts) =>
+            posts.map((p) => (p.id === postId ? { ...p, title, content } : p)),
+          ),
+        ),
+        map(() => undefined),
       );
   }
 
