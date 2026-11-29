@@ -5,13 +5,55 @@
         <mat-expansion-panel-header>
           <mat-panel-title>{{ post.title }}</mat-panel-title>
         </mat-expansion-panel-header>
-        <p>{{ post.content }}</p>
-        <mat-action-row>
-          <button mat-raised-button color="accent" type="button">Edit</button>
-          <button mat-raised-button color="warn" type="button" (click)="onDelete(post.id)">
-            Delete
-          </button>
-        </mat-action-row>
+
+        @if (editingId() === post.id) {
+          <form
+            class="edit-form"
+            #editForm="ngForm"
+            (ngSubmit)="onSave(editForm, post.id)"
+            (keydown.escape)="onCancel()"
+            [attr.aria-label]="'Edit post ' + post.title"
+          >
+            <mat-form-field>
+              <mat-label>Post title</mat-label>
+              <input #editTitle matInput type="text" name="title" [ngModel]="post.title" required />
+              <mat-error>Please enter a post title</mat-error>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Message</mat-label>
+              <textarea matInput rows="4" name="content" [ngModel]="post.content" required></textarea>
+              <mat-error>Please enter post content</mat-error>
+            </mat-form-field>
+            @if (saveError()) {
+              <p class="save-error mat-body-1" role="alert">{{ saveError() }}</p>
+            }
+            <mat-action-row>
+              <button mat-button type="button" (click)="onCancel()">Cancel</button>
+              <button mat-raised-button color="primary" type="submit" [disabled]="saving()">
+                {{ saving() ? 'Saving…' : 'Save changes' }}
+              </button>
+            </mat-action-row>
+          </form>
+        } @else {
+          <p>{{ post.content }}</p>
+        }
+
+        @if (editingId() !== post.id) {
+          <mat-action-row>
+            <button
+              mat-raised-button
+              color="accent"
+              type="button"
+              [disabled]="editingId() !== null"
+              (click)="onEdit(post.id)"
+            >
+              Edit
+            </button>
+            <button mat-raised-button color="warn" type="button" (click)="onDelete(post.id)">
+              Delete
+            </button>
+          </mat-action-row>
+        }
       </mat-expansion-panel>
     }
   </mat-accordion>

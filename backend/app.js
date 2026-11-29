@@ -16,7 +16,7 @@ app.use(bodyParser.json());
 app.use((req,res,next) => {
   res.setHeader('Access-Control-Allow-Origin','*');
   res.setHeader('Access-Control-Allow-Headers','Origin, X-Requested-With, Content-Type, Accept');
-  res.setHeader('Access-Control-Allow-Methods','GET,POST,PATCH,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods','GET,POST,PUT,PATCH,DELETE,OPTIONS');
   next();
 })
 
@@ -46,6 +46,24 @@ app.get('/api/posts',(req,res,next)=>{
       posts: documents
     });
   });
+});
+
+app.put('/api/posts/:id', (req, res, next) => {
+  const { title, content } = req.body;
+  if (typeof title !== 'string' || typeof content !== 'string' || !title.trim() || !content.trim()) {
+    return res.status(400).json({ message: 'Title and content are required' });
+  }
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(404).json({ message: 'Post not found' });
+  }
+  Post.updateOne({ _id: req.params.id }, { title, content }, { runValidators: true })
+    .then(result => {
+      if (result.matchedCount === 0) {
+        return res.status(404).json({ message: 'Post not found' });
+      }
+      res.status(200).json({ message: 'Post updated' });
+    })
+    .catch(() => res.status(500).json({ message: 'Updating post failed' }));
 });
 
 app.delete("/api/posts/:id",(req,res,next) => {

@@ -6,3 +6,17 @@
 .info-text{
   text-align: center;
 }
+
+.edit-form mat-form-field,
+.edit-form textarea {
+  width: 100%;
+}
+
+/* Action row sits inside the form here, so cancel the panel body padding */
+.edit-form mat-action-row {
+  margin: 0 -24px -16px;
+}
+
+.save-error {
+  color: var(--mat-sys-error, #f44336);
+}
