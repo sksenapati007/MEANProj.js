@@ -1,29 +1,25 @@
-import { Component, OnInit} from '@angular/core';
-import { NgForm } from '@angular/forms';
+import { Component, inject } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatInputModule } from '@angular/material/input';
+
 import { PostsService } from '../post.service';
 
 @Component({
   selector: 'app-post-create',
+  imports: [FormsModule, MatCardModule, MatInputModule, MatButtonModule],
   templateUrl: './post-create.component.html',
-  styleUrls: ['./post-create.component.css']
+  styleUrl: './post-create.component.css',
 })
-export class PostCreateComponent implements OnInit {
+export class PostCreateComponent {
+  private readonly postsService = inject(PostsService);
 
-  enteredTitle = '';
-  enteredContent = '';
-
-  constructor(public postsService: PostsService) { }
-
-  ngOnInit() {
-  }
-
-
-  onAddPost(form: NgForm) {
+  onAddPost(form: NgForm): void {
     if (form.invalid) {
       return;
     }
     this.postsService.addPost(form.value.title, form.value.content);
     form.resetForm();
   }
-
 }
