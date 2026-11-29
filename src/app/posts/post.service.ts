@@ -1,54 +1,49 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
-import { Subject } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
 import { map } from 'rxjs/operators';
 
 import { Post } from './post.model';
 
-@Injectable({providedIn: 'root'})
+export const POSTS_API_URL = 'http://localhost:3000/api/posts';
+
+interface ApiPost {
+  _id: string;
+  title: string;
+  content: string;
+}
+
+@Injectable({ providedIn: 'root' })
 export class PostsService {
-   private posts: Post[] = [];
-   private postsUpdated = new Subject<Post[]>();
+  private readonly http = inject(HttpClient);
+  private readonly postsState = signal<Post[]>([]);
 
-   constructor(private http: HttpClient) {}
+  /** Read-only view of the current posts. */
+  readonly posts = this.postsState.asReadonly();
 
-    getPosts() {
-        this.http.get<{message: string, posts: any}>('http://localhost:3000/api/posts')
-        .pipe(map((postData) => {
-          return postData.posts.map(post => {
-            return {
-              title: post.title,
-              content: post.content,
-              id: post._id
-            };
-          });
-        }))
-        .subscribe(transformedPosts => {
-          this.posts = transformedPosts;
-          this.postsUpdated.next([...this.posts]);
-        });
-    }
+  loadPosts(): void {
+    this.http
+      .get<{ message: string; posts: ApiPost[] }>(POSTS_API_URL)
+      .pipe(
+        map((res) =>
+          res.posts.map((p) => ({ id: p._id, title: p.title, content: p.content })),
+        ),
+      )
+      .subscribe((posts) => this.postsState.set(posts));
+  }
 
-    getPostUpdateListener() {
-      return this.postsUpdated.asObservable();
-    }
-    addPost(title: string, content: string) {
-        const post: Post = {id: null, title: title, content: content};
-        this.http.post<{message: string, postId: string}>('http://localhost:3000/api/posts', post).subscribe((responseData) => {
-          console.log(responseData.message);
-          const id = responseData.postId;
-          post.id = id;
-          this.posts.push(post);
-          this.postsUpdated.next([...this.posts]);
-        });
-    }
+  addPost(title: string, content: string): void {
+    this.http
+      .post<{ message: string; postId: string }>(POSTS_API_URL, { title, content })
+      .subscribe((res) =>
+        this.postsState.update((posts) => [...posts, { id: res.postId, title, content }]),
+      );
+  }
 
-    deletePost(postId: string) {
-      this.http.delete('http://localhost:3000/api/posts/' + postId).subscribe(() => {
-        console.log('Deleted!');
-        const updatedPosts = this.posts.filter(post => post.id !== postId);
-        this.posts = updatedPosts;
-        this.postsUpdated.next([...this.posts]);
-      });
-    }
+  deletePost(postId: string): void {
+    this.http
+      .delete(`${POSTS_API_URL}/${encodeURIComponent(postId)}`)
+      .subscribe(() =>
+        this.postsState.update((posts) => posts.filter((p) => p.id !== postId)),
+      );
+  }
 }
